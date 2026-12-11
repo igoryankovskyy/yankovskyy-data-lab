@@ -1,4 +1,5 @@
-SET TIME ZONE 'UTC'
+-- Active: 1796910904855@@127.0.0.1@5439@events
+SET TIME ZONE 'UTC';
 
 
 -- Завдання 3.1. Характеристики ноутбуків
