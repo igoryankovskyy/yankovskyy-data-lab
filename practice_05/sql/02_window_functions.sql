@@ -61,7 +61,7 @@ select
     country_code,
     order_date,
     amount,
-    sum (amount) over (partition by country_code order by order_date) as running_total
+    sum (amount) over (partition by country_code order by order_date) as running_amount
 from day_orders
 order by country_code, order_date;
 
