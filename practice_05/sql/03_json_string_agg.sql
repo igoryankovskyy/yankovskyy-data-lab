@@ -1,4 +1,4 @@
--- Active: 1796910904855@@127.0.0.1@5439@events
+-- Active: 1794534791691@@maglev.proxy.rlwy.net@19669@shop_db
 SET TIME ZONE 'UTC';
 
 
@@ -12,7 +12,8 @@ SET TIME ZONE 'UTC';
 -- ram_gb — обсяг оперативної памʼяті, ціле число;
 -- storage_gb — обсяг накопичувача, ціле число;
 -- screen_in — діагональ екрана, число з дробовою частиною.
--- Відсортуйте за ram_gb за спаданням, потім за storage_gb за спаданням, за однакових значень — за product_id.
+-- Відсортуйте за ram_gb за спаданням, потім за storage_gb за спаданням,
+-- за однакових значень — за product_id.
 
 -- РЕЗУЛЬТАТ.
 -- Один рядок — один товар.
@@ -23,11 +24,12 @@ SELECT
     product_id,
     name,
     COALESCE(attributes ->> 'chip', attributes ->> 'cpu') as processor,
-    attributes ->> 'ram_gb' as ram_gb,
-    attributes ->> 'storage_gb' as storage_gb,
-    attributes ->> 'screen_in' as screen_in
+    (attributes ->> 'ram_gb')::numeric::integer as ram_gb,
+    (attributes ->> 'storage_gb')::numeric::integer as storage_gb,
+    (attributes ->> 'screen_in')::numeric as screen_in
 from shop.products
-where category_id = 8;
+where category_id = 8
+order by ram_gb desc, storage_gb desc, product_id;
 
 
 
@@ -59,11 +61,11 @@ SELECT
     name,
     attributes ->> 'chip' as chip,
     (attributes ->> 'screen_in')::numeric as screen_in,
-    (attributes ->> 'storage_gb')::numeric as storage_gb
+    (attributes ->> 'storage_gb')::numeric::integer as storage_gb
 FROM    shop.products
-where   category_id = 8
+where   category_id = 9
     AND (attributes ->> 'screen_in')::numeric >= 11
-    AND (attributes ->> 'storage_gb')::numeric >= 256
+    AND (attributes ->> 'storage_gb')::numeric::integer >= 256
 order BY
     screen_in desc,
     storage_gb DESC,
@@ -130,6 +132,7 @@ SELECT  product_id,
 from shop.products as pp
 join shop.brands as bb on bb.brand_id = pp.brand_id
 where pp.category_id = 22
+order by product_id;
 
 
 

@@ -1,3 +1,4 @@
+-- Active: 1794534791691@@maglev.proxy.rlwy.net@19669@shop_db
 SET TIME ZONE 'UTC';
 
 
@@ -19,7 +20,7 @@ SET TIME ZONE 'UTC';
 -- order_id, created_at, total_amount, avg_amount.
 
 with avg_amount_cte as (
-    select round(avg(total_amount), 2) as avg_amount
+    select avg(total_amount) as avg_amount
     from shop.orders
     where country_code = 'PL'
       and created_at >= '2025-12-01' and created_at < '2026-01-01'
@@ -28,19 +29,20 @@ select
     oo.order_id,
     oo.created_at,
     oo.total_amount,
-    a.avg_amount
+    round(aa.avg_amount, 2) as avg_amount
 from shop.orders as oo
-cross join avg_amount_cte as a          
+cross join avg_amount_cte as aa
 where oo.country_code = 'PL'
   and oo.created_at >= '2025-12-01' and oo.created_at < '2026-01-01'
-  and oo.total_amount > 5 * a.avg_amount
+  and oo.total_amount > 5 * aa.avg_amount
 order by oo.total_amount desc, oo.order_id; 
 
 
 -- Завдання 5.1.2.1. Повторні покупки за рік (СТАРА РЕДАКЦІЯ ОПИСУ)
 
 -- Маркетинг оцінює, як часто покупці повертаються по нову покупку протягом року.
--- За замовленнями з shop.orders, створеними у 2025 році незалежно від статусу, порахуйте для кожної країни:
+-- За замовленнями з shop.orders, створеними у 2025 році незалежно від статусу,
+-- порахуйте для кожної країни:
 -- customers_cnt — кількість покупців, які мають хоча б одне таке замовлення;
 -- repeat_customers_cnt — кількість покупців із двома і більше такими замовленнями;
 -- avg_orders — середня кількість таких замовлень на одного покупця з customers_cnt,
@@ -61,6 +63,7 @@ with customer_orders as (
         customer_id, 
         count(*) as "orders_cnt"
     from shop.orders
+    where created_at >= '2025-01-01' and created_at < '2026-01-01'
     group by country_code, customer_id
     having count(*) >= 2
 )
@@ -80,7 +83,8 @@ order by country_code;
 -- За замовленнями з shop.orders, створеними у 2025 році незалежно від статусу, 
 -- порахуйте для кожної країни:
 -- customers_cnt — кількість покупців, які мають хоча б одне замовлення 2025 року;
--- repeat_customers_cnt — кількість покупців, які мають два чи більше замовлень 2025 року (покупець з одним замовленням сюди не входить);
+-- repeat_customers_cnt — кількість покупців, які мають два чи більше замовлень 2025 року
+-- (покупець з одним замовленням сюди не входить);
 -- avg_orders — середня кількість замовлень на покупця
 -- з округленням до двох знаків після коми.
 -- Відсортуйте за кодом країни.
@@ -125,7 +129,7 @@ order by country_code;
 -- customer_id, first_name, last_name, phone.
 
 select customer_id, first_name, last_name, phone 
-from customers
+from shop.customers
 where customer_id in (
     SELECT
         distinct customer_id
@@ -159,7 +163,7 @@ order by customer_id;
 with avg_weight_cte as (
     SELECT
         category_id,
-        round(avg(weight_kg), 3) as category_avg_weight
+        avg(weight_kg) as category_avg_weight
     from shop.products
     group by category_id
 )
@@ -169,7 +173,7 @@ SELECT
     name,
     pp.category_id,
     weight_kg,
-    category_avg_weight
+    round(category_avg_weight, 3)
 from shop.products as pp
 join avg_weight_cte as cte
 on pp.category_id = cte.category_id
@@ -191,7 +195,7 @@ order by pp.category_id, weight_kg desc, product_id;
 -- У курʼєрських замовлень pickup_point_id порожній.
 -- Переконайтеся, що ці NULL не роблять результат порожнім.
 
--- РЕЗУЛЬТАТ
+-- РЕЗУЛЬТАТ:
 -- Один рядок — одна точка видачі.
 -- Колонки:
 -- point_id, point_type, number, address.
@@ -199,7 +203,8 @@ order by pp.category_id, weight_kg desc, product_id;
 select
     pp.point_id, 
     pp.point_type, 
-    count(oo.order_id) as number,
+    pp.number,
+    -- count(oo.order_id) as number,
     pp.address
 from shop.pickup_points as pp
 left join (
@@ -209,7 +214,7 @@ left join (
 ) as oo
 on oo.pickup_point_id = pp.point_id
 where 
-    pp.city_id in (select city_id from cities where name ilike 'Ужгород') 
+    pp.city_id in (select city_id from shop.cities where name ilike 'Ужгород') 
 group by pp.point_id, oo.pickup_point_id
 having count(oo.order_id) = 0
 order by pp.point_id;
@@ -219,10 +224,10 @@ order by pp.point_id;
 select
     pp.point_id,
     pp.point_type,
-    0 as number,
+    pp.number,
     pp.address
 from shop.pickup_points as pp
-join cities as c
+join shop.cities as c
     on c.city_id = pp.city_id
 where c.name ilike 'Ужгород'
     and not exists (
@@ -251,7 +256,7 @@ order by pp.point_id;
 -- avg_daily_amount — середнє значення amount за всі дні грудня з округленням до двох знаків після коми.
 -- Відсортуйте за датою.
 
--- РЕЗУЛЬТАТю
+-- РЕЗУЛЬТАТ:
 -- Один рядок — один день.
 -- Колонки:
 -- order_date, orders_cnt, amount, avg_daily_amount.
@@ -269,14 +274,14 @@ with dec_2025_orders as (
     group by order_date
 ),
 avg_amount as (
-    select round(avg(amount), 2) as avg_daily_amount
+    select avg(amount) as avg_daily_amount
     from dec_2025_orders
 )
 select
     order_date,
     orders_cnt,
     amount,
-    avg_daily_amount
+    round(avg_daily_amount, 2) as "avg_daily_amount"
 from dec_2025_orders
 cross join avg_amount
 where amount > avg_daily_amount
@@ -301,7 +306,7 @@ order by order_date;
 -- Запит має рахувати правильно за довільної кількості рівнів,
 -- тому кількість зʼєднань у ньому не має залежати від глибини дерева.
 
--- РЕЗУЛЬТАТ.
+-- РЕЗУЛЬТАТ:
 -- Один рядок — один розділ.
 -- Колонки:
 -- section_id, section_name, products_cnt, де section_id і section_name — ідентифікатор і назва розділу.
