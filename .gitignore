@@ -221,4 +221,4 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 practice_08/incoming/
-practice_08/processing/
+practice_08/processed
